@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Logo } from '@/components/brand/Logo';
 import { ButtonLink } from '@/components/ui/Button';
@@ -158,26 +158,116 @@ const LogoSlot = styled.div`
   min-width: 0;
 `;
 
+/**
+ * The mobile menu.
+ *
+ * It used to drop below the bar as six small links in a column — the same
+ * 14px type as the desktop row, stacked, with nothing to separate one from
+ * the next. Below `lg` it is a panel that comes in from the right instead:
+ * the side the menu button is on, so the panel arrives where the thumb is.
+ *
+ * `position: fixed` inside the header is safe here — the header is the only
+ * positioned ancestor and sets no transform, so the panel is measured against
+ * the viewport rather than the bar.
+ */
 const Nav = styled.nav<{ $open: boolean }>`
-  display: ${({ $open }) => ($open ? 'flex' : 'none')};
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(78vw, 340px);
+  z-index: ${({ theme }) => theme.zIndex.drawer};
+  display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.space[4]};
-  width: 100%;
-  order: 3;
-  padding-bottom: ${({ theme }) => theme.space[4]};
+  counter-reset: nav-item;
+  background: ${({ theme }) => theme.color.midnight};
+  border-left: 1px solid ${({ theme }) => theme.color.midnight400};
+  padding: ${({ theme }) => `${theme.space[7]} ${theme.space[6]}`};
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  transform: translateX(${({ $open }) => ($open ? '0' : '100%')});
+  visibility: ${({ $open }) => ($open ? 'visible' : 'hidden')};
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 320ms;
+
+  /* A gold edge, so the panel reads as a surface rather than a dark overlay. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: linear-gradient(
+      180deg,
+      ${({ theme }) => theme.color.gold400},
+      transparent 60%
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 1ms;
+  }
 
   ${({ theme }) => theme.media.lg} {
-    display: flex;
+    position: static;
+    width: auto;
     flex-direction: row;
     flex-wrap: wrap;
-    width: auto;
-    order: 0;
     gap: ${({ theme }) => theme.space[7]};
-    padding-bottom: 0;
+    padding: 0;
+    background: none;
+    border-left: 0;
+    transform: none;
+    visibility: visible;
+    overflow: visible;
+
+    &::before {
+      display: none;
+    }
   }
 `;
 
-const NavLink = styled(Link)<{ $active?: boolean }>`
+/** The panel's own head: a label, and the control that closes it. */
+const NavHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: ${({ theme }) => theme.space[6]};
+  border-bottom: 1px solid ${({ theme }) => theme.color.midnight400};
+
+  ${({ theme }) => theme.media.lg} {
+    display: none;
+  }
+`;
+
+const NavHeadLabel = styled.span`
+  font-family: ${({ theme }) => theme.font.mono};
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: ${({ theme }) => theme.color.gold400};
+`;
+
+const CloseButton = styled.button`
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  border: 1px solid ${({ theme }) => theme.color.midnight300};
+  background: transparent;
+  cursor: pointer;
+`;
+
+/**
+ * Each item is numbered, the way the rest of this site numbers a sequence —
+ * the steps on the home page, the ten partnership tracks, the ledger rows.
+ * It gives the list a left edge to read down, which six centred-weight links
+ * did not have.
+ */
+const NavLink = styled(Link)<{ $active?: boolean; $i?: number; $open?: boolean }>`
   font-size: ${({ theme }) => theme.fontSize.sm};
   font-weight: ${({ theme }) => theme.fontWeight.medium};
   color: ${({ theme, $active }) => ($active ? theme.color.onDark : '#CFC8E2')};
@@ -188,6 +278,96 @@ const NavLink = styled(Link)<{ $active?: boolean }>`
   &:hover {
     color: ${({ theme }) => theme.color.onDark};
   }
+
+  ${({ theme }) => theme.media.belowLg} {
+    display: flex;
+    align-items: baseline;
+    gap: ${({ theme }) => theme.space[4]};
+    padding: ${({ theme }) => `${theme.space[4]} 0`};
+    border-bottom: 1px solid ${({ theme }) => theme.color.midnight400};
+    font-family: ${({ theme }) => theme.font.display};
+    font-size: 26px;
+    font-weight: ${({ theme }) => theme.fontWeight.semibold};
+    letter-spacing: -0.02em;
+    color: ${({ theme, $active }) => ($active ? theme.color.gold400 : theme.color.onDark)};
+
+    /* The index, set in mono so the numbers align down the left edge. */
+    &::before {
+      content: '0' counter(nav-item);
+      counter-increment: nav-item;
+      font-family: ${({ theme }) => theme.font.mono};
+      font-size: 11px;
+      font-weight: ${({ theme }) => theme.fontWeight.medium};
+      letter-spacing: 0.1em;
+      color: ${({ theme, $active }) => ($active ? theme.color.gold400 : '#6F6490')};
+      flex: 0 0 22px;
+    }
+
+    &:last-of-type {
+      border-bottom: 0;
+    }
+
+    /* Each item follows the one above it in, rather than all six at once. */
+    opacity: ${({ $open }) => ($open ? 1 : 0)};
+    transform: translateX(${({ $open }) => ($open ? '0' : '18px')});
+    transition:
+      opacity 300ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: ${({ $open, $i = 0 }) => ($open ? `${90 + $i * 45}ms` : '0ms')};
+
+    @media (prefers-reduced-motion: reduce) {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+`;
+
+/**
+ * Dims the page behind the panel, and closes it when tapped. A button rather
+ * than a div so it is reachable by keyboard and announced as a control.
+ */
+const Scrim = styled.button<{ $open: boolean }>`
+  position: fixed;
+  inset: 0;
+  z-index: ${({ theme }) => theme.zIndex.sticky};
+  border: 0;
+  padding: 0;
+  background: rgba(10, 7, 18, 0.6);
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  visibility: ${({ $open }) => ($open ? 'visible' : 'hidden')};
+  transition:
+    opacity 260ms ease,
+    visibility 260ms;
+  cursor: pointer;
+
+  ${({ theme }) => theme.media.lg} {
+    display: none;
+  }
+`;
+
+/**
+ * Sign in sits below `sm` in the bar, so the panel is the only place a phone
+ * can reach it. The call to action is repeated here for the same reason: by
+ * the time somebody has opened the menu, the bar is behind the scrim.
+ */
+const NavFoot = styled.div`
+  margin-top: auto;
+  padding-top: ${({ theme }) => theme.space[6]};
+  border-top: 1px solid ${({ theme }) => theme.color.midnight400};
+  display: grid;
+  gap: ${({ theme }) => theme.space[3]};
+
+  ${({ theme }) => theme.media.lg} {
+    display: none;
+  }
+`;
+
+const NavFootNote = styled.p`
+  margin: 0;
+  font-size: ${({ theme }) => theme.fontSize.xs};
+  line-height: 1.5;
+  color: #8C83A8;
 `;
 
 const Actions = styled.div`
@@ -250,25 +430,90 @@ export function SiteHeader({
 }) {
   const [open, setOpen] = useState(false);
 
+  /*
+   * While the panel is open the page behind it must not scroll, and Escape
+   * must close it — the same contract the portal drawer keeps.
+   */
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
   return (
     <Bar>
+      <Scrim
+        type="button"
+        $open={open}
+        aria-label="Close menu"
+        tabIndex={open ? 0 : -1}
+        onClick={() => setOpen(false)}
+      />
       <Container>
         <Inner>
           <LogoSlot>
             <Logo mobileSize={16} />
           </LogoSlot>
 
-          <Nav $open={open} id="site-nav">
-            {navItems.map((item) => (
+          <Nav
+            $open={open}
+            id="site-nav"
+            aria-label="Main"
+          >
+            <NavHead>
+              <NavHeadLabel>Menu</NavHeadLabel>
+              <CloseButton type="button" aria-label="Close menu" onClick={() => setOpen(false)}>
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M1 1l12 12M13 1L1 13" stroke="#FFFFFF" strokeWidth="2" />
+                </svg>
+              </CloseButton>
+            </NavHead>
+
+            {navItems.map((item, i) => (
               <NavLink
                 key={item.key}
                 href={item.href}
                 $active={active === item.key}
+                $i={i}
+                $open={open}
+                onClick={() => setOpen(false)}
                 aria-current={active === item.key ? 'page' : undefined}
               >
                 {item.label}
               </NavLink>
             ))}
+
+            <NavFoot>
+              <ButtonLink
+                as={Link}
+                href="/signin"
+                $variant="secondary"
+                $block
+                onClick={() => setOpen(false)}
+              >
+                Sign in
+              </ButtonLink>
+              <ButtonLink
+                as={Link}
+                href={cta.href}
+                $variant="gold"
+                $block
+                onClick={() => setOpen(false)}
+              >
+                {cta.label}
+              </ButtonLink>
+              <NavFootNote>
+                Campaign financing carries real risk. Not an offer to sell securities.
+              </NavFootNote>
+            </NavFoot>
           </Nav>
 
           <Actions>
