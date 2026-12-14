@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+
+# uploaded files
+storage/
+
+# generated demo/admin passwords - never commit
+.seed-credentials.txt
+.admin-credentials.txt
