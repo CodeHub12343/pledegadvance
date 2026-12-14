@@ -758,7 +758,20 @@ export function CreatorSettingsView() {
                         <br />
                         <Caption>Last seen 08 Dec</Caption>
                       </span>
-                      <Button type="button" $variant="ghost" $size="sm">
+                      {/*
+                        Nothing can revoke another device's session: sessions
+                        are JWTs with no server-side store to invalidate. The
+                        control stays visible so the panel still reads as the
+                        design intends, but it is disabled rather than silently
+                        doing nothing when pressed.
+                      */}
+                      <Button
+                        type="button"
+                        $variant="ghost"
+                        $size="sm"
+                        disabled
+                        title="Signing out another device is not built yet"
+                      >
                         Sign out
                       </Button>
                     </ListRow>

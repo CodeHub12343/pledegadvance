@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import styled from 'styled-components';
 import {
@@ -58,7 +59,16 @@ const subjects = [
 ];
 
 export function ContactView() {
-  const [subject, setSubject] = useState('general');
+  /*
+   * `?subject=` lets another page send somebody here with the right route
+   * already chosen — the sign-in page's "Forgot password?" arrives as
+   * `support`, since there is no reset to send them to.
+   */
+  const params = useSearchParams();
+  const asked = params.get('subject');
+  const [subject, setSubject] = useState(
+    subjects.some((s) => s.value === asked) ? (asked as string) : 'general',
+  );
   const [sent, setSent] = useState<{ ref: string; respondWithin: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

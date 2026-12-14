@@ -326,7 +326,14 @@ export function SignInView({ stats }: { stats?: MarketplaceStats } = {}) {
                 <Field>
                   <Row $justify="between" $align="baseline" $gap="sm">
                     <FieldLabel htmlFor="si-password">Password</FieldLabel>
-                    <InlineLink as={Link} href="/signin">
+                    {/*
+                      There is no password reset — no email provider is wired,
+                      so nothing can be sent. This used to point at /signin,
+                      the page it sits on, so clicking it did nothing at all.
+                      Account support is a real form that reaches an
+                      administrator, so it goes there instead.
+                    */}
+                    <InlineLink as={Link} href="/contact?subject=support">
                       Forgot password?
                     </InlineLink>
                   </Row>

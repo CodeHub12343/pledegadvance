@@ -529,6 +529,21 @@ const SignOutRow = styled.div`
   /* The sidebar already pads horizontally — only the top gap is ours. */
   padding-top: ${({ theme }) => theme.space[4]};
   border-top: 1px solid ${({ theme }) => theme.color.midnight400};
+
+  /*
+   * In the drawer the nav is taller than the screen — administration has
+   * fourteen sections — so margin-top: auto put this row below the fold and
+   * sign out could only be reached by scrolling the drawer to its end. It
+   * sticks to the foot instead, over its own background so the list passes
+   * behind it.
+   */
+  ${({ theme }) => theme.media.belowLg} {
+    position: sticky;
+    bottom: 0;
+    background: ${({ theme }) => theme.color.midnight};
+    padding-bottom: ${({ theme }) => theme.space[4]};
+    margin-bottom: ${({ theme }) => `calc(-1 * ${theme.space[4]})`};
+  }
 `;
 
 const SignOutWho = styled.div`

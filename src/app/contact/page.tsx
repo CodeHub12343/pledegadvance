@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { ContactView } from '@/views/ContactView';
 
 export const metadata: Metadata = {
@@ -8,5 +9,13 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  return <ContactView />;
+  /*
+   * The view reads `?subject=` to preselect a route. Without a boundary that
+   * would opt the whole page out of static rendering.
+   */
+  return (
+    <Suspense fallback={null}>
+      <ContactView />
+    </Suspense>
+  );
 }
