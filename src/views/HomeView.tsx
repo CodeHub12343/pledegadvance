@@ -715,6 +715,9 @@ const RiskNote = styled.p`
   }
 `;
 
+/** TEMPORARY: set back to true to restore the hero photograph. */
+const HERO_PHOTO = false;
+
 export function HomeView({
   campaigns = designCampaigns,
   stats = designStats,
@@ -759,11 +762,18 @@ export function HomeView({
 
       {/* ---------- HERO ---------- */}
       <HeroBand>
-        <PhotoGround
-          wide="/editorial/hero-forge.webp"
-          tall="/editorial/hero-forge-tall.webp"
-          priority
-        />
+        {/*
+          TEMPORARY: the hero photograph is off so the band underneath can be
+          looked at. Delete this flag and the `false &&` to put it back — the
+          two crops and their scrims are unchanged.
+        */}
+        {HERO_PHOTO && (
+          <PhotoGround
+            wide="/editorial/hero-forge.webp"
+            tall="/editorial/hero-forge-tall.webp"
+            priority
+          />
+        )}
         <Container>
           <HeroInner>
             <HeroGrid>
